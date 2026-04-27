@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">안심 통화</string>
+
+    <!-- Home -->
+    <string name="home_title">안녕하세요, 어르신</string>
+    <string name="home_start_call">통화 시작하기</string>
+    <string name="home_emergency">긴급 호출</string>
+    <string name="home_recent_calls">최근 통화</string>
+    <string name="home_settings">설정</string>
+
+    <!-- Call -->
+    <string name="call_title">통화 중</string>
+    <string name="call_listening">🎤 말씀해 주세요</string>
+    <string name="call_speaking">🔊 답변 중</string>
+    <string name="call_connecting">연결 중…</string>
+    <string name="call_end">통화 종료</string>
+
+    <!-- Settings -->
+    <string name="settings_title">설정</string>
+    <string name="settings_account">본인 확인</string>
+    <string name="settings_guardian">보호자 연락처</string>
+    <string name="settings_voice_volume">음성 크기</string>
+    <string name="settings_speech_rate">말하기 속도</string>
+    <string name="settings_logout">로그아웃</string>
+
+    <!-- Foreground service channels -->
+    <string name="notif_channel_call">통화</string>
+    <string name="notif_channel_call_desc">통화가 진행되는 동안 표시됩니다</string>
+    <string name="notif_call_ongoing">어르신과 통화 중입니다</string>
+
+    <!-- Errors -->
+    <string name="error_mic_permission">마이크 권한이 필요합니다</string>
+    <string name="error_network">네트워크 연결을 확인해 주세요</string>
+    <string name="error_auth_required">로그인이 필요합니다</string>
+</resources>

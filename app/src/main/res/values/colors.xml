@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- High-contrast palette optimized for elderly users (WCAG AAA) -->
+    <color name="brand_primary">#1A5FCC</color>
+    <color name="brand_primary_dark">#0E4491</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+
+    <color name="accent_warm">#E87A00</color>
+    <color name="emergency_red">#C62828</color>
+    <color name="success_green">#2E7D32</color>
+
+    <color name="surface_light">#FFFFFF</color>
+    <color name="surface_dark">#121212</color>
+    <color name="on_surface_light">#111111</color>
+    <color name="on_surface_dark">#F5F5F5</color>
+
+    <color name="secondary_text">#555555</color>
+    <color name="divider">#CCCCCC</color>
+</resources>

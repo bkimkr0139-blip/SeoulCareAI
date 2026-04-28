@@ -1,6 +1,55 @@
 # SeoulCare AI — Android 로컬 보조 앱
 
-서울시 AI사회복지사 웹 시스템(SeoulCare AI, Base44 호스팅)과 연계되는 어르신용 Android 네이티브 앱입니다. 저지연 음성 대화 / 백그라운드 통화 유지 / 오프라인 폴백 / IoT 이벤트 기반 자동 통화 시작을 지원합니다.
+서울시 AI사회복지사 웹 시스템(SeoulCare AI, Base44 호스팅)과 연계되는 어르신용 Android 네이티브 앱입니다. 저지연 음성 대화 / 백그라운드 통화 유지 / 오프라인 폴백 / IoT 이벤트 기반 자동 통화 시작 / GPS 동선 모니터링을 지원합니다.
+
+---
+
+## ⚡ Quick Start (팀원용)
+
+### 1. Clone & 환경 변수
+```powershell
+git clone https://github.com/bkimkr0139-blip/SeoulCareAI.git
+cd SeoulCareAI
+
+# Android SDK 경로 지정 (예시는 윈도우 기본값)
+copy local.properties.example local.properties
+# 메모장으로 local.properties 열어 sdk.dir= 본인 SDK 경로로 수정
+```
+
+### 2. Base44 디버그 토큰 주입 (선택)
+디버그 빌드가 자동으로 토큰을 EncryptedSharedPreferences에 시드하려면, **`%USERPROFILE%\.gradle\gradle.properties`** 에 추가:
+```properties
+BASE44_DEBUG_TOKEN=eyJhbGciOi... (본인의 base44 JWT)
+```
+없어도 빌드는 가능하나, 첫 실행 시 토큰 없이는 백엔드 API가 401 반환합니다.
+
+### 3. 빌드 & 설치
+```powershell
+# JDK 17 + Android SDK가 PATH에 있어야 함
+.\gradlew :app:assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+또는 Android Studio에서 *Open* → 이 디렉토리 선택 → ▶ Run.
+
+### 4. 백엔드 사전 작업 (필수)
+이 빌드의 `subject_id`는 **`subj-honggildong`** (build.gradle.kts의 `SUBJECT_ID` 상수)으로 고정되어 있습니다. Base44 콘솔에서 같은 ID로 Subject 엔티티를 1개 만들어두지 않으면 모든 백엔드 호출이 거절됩니다.
+
+```
+Base44 → Entities → Subject → New
+  id:   subj-honggildong
+  name: 홍길동
+```
+
+위치 모니터링 기능은 추가로 `recordLocation` 함수와 `LocationPing` 엔티티가 필요합니다 — 자세한 명세는 [`docs/BACKEND_LOCATION_CONTRACT.md`](docs/BACKEND_LOCATION_CONTRACT.md) 참조.
+
+### 5. 다른 어르신 ID로 빌드하려면
+`app/build.gradle.kts` 의 `defaultConfig` 블록에서 두 줄만 변경 후 재빌드:
+```kotlin
+buildConfigField("String", "SUBJECT_ID", "\"본인-elder-id\"")
+buildConfigField("String", "SUBJECT_NAME", "\"실제 어르신 이름\"")
+```
+앱은 부팅 시 `EncryptedSharedPreferences` 의 stored subject_id를 새 BuildConfig 값으로 자동 마이그레이션합니다.
 
 ---
 

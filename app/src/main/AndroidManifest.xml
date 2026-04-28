@@ -13,7 +13,15 @@
     <!-- Foreground services for persistent call session -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Location: GPS / network coarse + background for movement-trace monitoring.
+         Background permission is requested separately in a 2-step flow because the OS
+         only allows asking for it after foreground location has already been granted. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- Notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -60,6 +68,15 @@
             android:name=".service.CallService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- Location-monitor foreground service: records the elder's GPS position at a
+             configurable interval while consent is granted, so the guardian dashboard can
+             show current position + movement trace. Auto-started from MainActivity if
+             consent is on at launch and stopped immediately when the consent toggle flips. -->
+        <service
+            android:name=".service.LocationMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- FCM receiver → auto-start call on IoT event -->
         <service

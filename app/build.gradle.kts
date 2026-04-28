@@ -24,6 +24,11 @@ android {
         // Base44 backend configuration — override per build type / local.properties if needed
         buildConfigField("String", "BASE44_SERVER_URL", "\"https://base44.app\"")
         buildConfigField("String", "BASE44_APP_ID", "\"69e74ac8365cdd7297815c64\"")
+        // Canonical subject ID this build is bound to. Sent in every backend request body
+        // (recordLocation, processAudio, ConversationSession, etc.) — must match the Subject
+        // entity ID provisioned in Base44 for this device.
+        buildConfigField("String", "SUBJECT_ID", "\"subj-honggildong\"")
+        buildConfigField("String", "SUBJECT_NAME", "\"홍길동\"")
     }
 
     buildTypes {
@@ -133,6 +138,9 @@ dependencies {
 
     // Logging
     implementation(libs.timber)
+
+    // Location (FusedLocationProvider)
+    implementation(libs.play.services.location)
 
     // Test
     testImplementation(libs.junit)

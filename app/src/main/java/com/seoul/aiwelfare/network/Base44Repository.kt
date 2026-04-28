@@ -6,6 +6,8 @@ import com.seoul.aiwelfare.data.model.ConversationTurn
 import com.seoul.aiwelfare.network.dto.DagloSttRequest
 import com.seoul.aiwelfare.network.dto.DagloSttResponse
 import com.seoul.aiwelfare.network.dto.FillerTtsResponse
+import com.seoul.aiwelfare.network.dto.LocationPingRequest
+import com.seoul.aiwelfare.network.dto.LocationPingResponse
 import com.seoul.aiwelfare.network.dto.ProcessAudioRequest
 import com.seoul.aiwelfare.network.dto.ProcessAudioResponse
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +85,13 @@ class Base44Repository @Inject constructor(
 
     suspend fun loadFillers(): FillerTtsResponse =
         api.generateFillerTts(appId)
+
+    /** Forward a single GPS fix to the backend `recordLocation` function. The backend persists
+     *  it as a LocationPing entity so the guardian dashboard map can render the elder's
+     *  current position and movement trace. Failures are surfaced to the caller (the location
+     *  service) which can choose to drop or retry — we don't shadow them here. */
+    suspend fun recordLocation(req: LocationPingRequest): LocationPingResponse =
+        api.recordLocation(appId, req)
 
     /** Generate a single TTS audio clip for the given text — used to pre-bake filler audio with
      *  the same voice as the AI response. Tries dagloTTS first (known working on this backend),

@@ -1,0 +1,12 @@
+# Copy this file to `local.properties` and fill in the values for your machine.
+# `local.properties` is gitignored so secrets and machine-specific paths stay out of git.
+
+# REQUIRED — Path to your local Android SDK (the directory that contains `platforms/`,
+# `platform-tools/`, `build-tools/`, etc.). Android Studio sets this automatically when
+# you open the project for the first time.
+#
+# Examples:
+#   Windows:  sdk.dir=C\:\\Users\\YourName\\AppData\\Local\\Android\\Sdk
+#   macOS:    sdk.dir=/Users/YourName/Library/Android/sdk
+#   Linux:    sdk.dir=/home/YourName/Android/Sdk
+sdk.dir=C\:\\android-sdk

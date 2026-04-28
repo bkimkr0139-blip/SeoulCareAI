@@ -44,6 +44,18 @@ class AuthManager @Inject constructor(
         _authState.value = true
     }
 
+    /**
+     * Force-update the stored subject_id to match the current build's canonical ID, regardless
+     * of any value already stored. Used at app boot so changing the build constant migrates
+     * existing installs (otherwise an old "demo-subject" string from a prior debug seed would
+     * stick around forever and the backend would reject every request).
+     */
+    fun setSubjectId(subjectId: String) {
+        if (subjectId.isBlank()) return
+        if (prefs.getString(KEY_SUBJECT_ID, null) == subjectId) return
+        prefs.edit().putString(KEY_SUBJECT_ID, subjectId).apply()
+    }
+
     fun loadToken(): String? = prefs.getString(KEY_TOKEN, null)
 
     fun loadSubjectId(): String? = prefs.getString(KEY_SUBJECT_ID, null)

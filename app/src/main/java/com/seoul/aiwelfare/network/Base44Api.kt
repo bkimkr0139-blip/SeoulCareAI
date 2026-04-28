@@ -6,6 +6,8 @@ import com.seoul.aiwelfare.data.model.Subject
 import com.seoul.aiwelfare.network.dto.DagloSttRequest
 import com.seoul.aiwelfare.network.dto.DagloSttResponse
 import com.seoul.aiwelfare.network.dto.FillerTtsResponse
+import com.seoul.aiwelfare.network.dto.LocationPingRequest
+import com.seoul.aiwelfare.network.dto.LocationPingResponse
 import com.seoul.aiwelfare.network.dto.ProcessAudioRequest
 import com.seoul.aiwelfare.network.dto.ProcessAudioResponse
 import com.seoul.aiwelfare.network.dto.TtsGenerateRequest
@@ -57,6 +59,12 @@ interface Base44Api {
         @Path("appId") appId: String,
         @Body body: Map<String, String> = emptyMap()
     ): FillerTtsResponse
+
+    @POST("api/apps/{appId}/functions/recordLocation")
+    suspend fun recordLocation(
+        @Path("appId") appId: String,
+        @Body body: LocationPingRequest
+    ): LocationPingResponse
 
     // ---------- Entities ----------
 

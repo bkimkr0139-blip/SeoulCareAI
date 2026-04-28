@@ -82,6 +82,36 @@ data class FillerClip(
     @Json(name = "audio_url") val audioUrl: String
 )
 
+// ---------- Location ping (recordLocation function + LocationPing entity) ----------
+
+/**
+ * Sent to the backend each time the [com.seoul.aiwelfare.service.LocationMonitorService] gets
+ * a fresh GPS fix. The backend persists these as `LocationPing` entities so the guardian
+ * dashboard can render the current pin and the polyline trace for the elder's day.
+ *
+ * `consentAtMs` is replayed with every ping so the audit trail proves consent was active at
+ * the moment the position was captured — not just at the moment the consent toggle was last
+ * touched. `source` distinguishes "gps" vs "network" provider for accuracy debugging.
+ */
+@JsonClass(generateAdapter = true)
+data class LocationPingRequest(
+    @Json(name = "subject_id") val subjectId: String,
+    val lat: Double,
+    val lng: Double,
+    @Json(name = "accuracy_m") val accuracyMeters: Float,
+    @Json(name = "recorded_at_ms") val recordedAtMs: Long,
+    @Json(name = "consent_at_ms") val consentAtMs: Long,
+    val source: String = "gps",
+    @Json(name = "battery_pct") val batteryPct: Int? = null,
+    @Json(name = "speed_mps") val speedMps: Float? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class LocationPingResponse(
+    val ok: Boolean = true,
+    val id: String? = null
+)
+
 // ---------- Base44 generic envelope for errors ----------
 
 @JsonClass(generateAdapter = true)

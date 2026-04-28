@@ -1,5 +1,10 @@
 package com.seoul.aiwelfare.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -7,15 +12,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -135,6 +149,14 @@ fun SettingsScreen(
                 }
             }
 
+            LocationConsentCard(
+                consent = state.locationConsent,
+                consentAtMs = state.locationConsentAtMs,
+                intervalSec = state.locationIntervalSec,
+                onConsentChange = vm::setLocationConsent,
+                onIntervalChange = vm::setLocationIntervalSec
+            )
+
             SectionCard("기록 관리") {
                 OutlinedButton(
                     onClick = { vm.clearAllConversationHistory() },
@@ -145,6 +167,143 @@ fun SettingsScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+}
+
+/**
+ * Two-step permission flow:
+ *   1. User flips the consent switch on  → request FINE_LOCATION (foreground).
+ *   2. Once granted (Android 10+), request BACKGROUND_LOCATION via a follow-up dialog so the
+ *      monitor service can keep running when the screen is off / app is backgrounded.
+ *
+ * If the user denies foreground location, the consent flag is reverted and an explainer
+ * appears. Background-only denial leaves consent ON but logs the limitation.
+ */
+@Composable
+private fun LocationConsentCard(
+    consent: Boolean,
+    consentAtMs: Long,
+    intervalSec: Int,
+    onConsentChange: (Boolean) -> Unit,
+    onIntervalChange: (Int) -> Unit
+) {
+    val ctx = LocalContext.current
+    var showRationale by remember { mutableStateOf(false) }
+    var showDeniedNotice by remember { mutableStateOf(false) }
+
+    val backgroundLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> /* either way, foreground tracking is on already */ }
+
+    val foregroundLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val fineGranted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true
+        val coarseGranted = perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (fineGranted || coarseGranted) {
+            onConsentChange(true)
+            // Step 2: ask for background location AFTER foreground granted (OS requirement).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_BACKGROUND_LOCATION) !=
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                backgroundLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+            }
+        } else {
+            showDeniedNotice = true
+        }
+    }
+
+    SectionCard("위치 정보 수집") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.LocationOn,
+                contentDescription = null,
+                tint = if (consent) MaterialTheme.colorScheme.primary
+                       else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (consent) "수집 동의함" else "수집 동의 안함",
+                    style = MaterialTheme.typography.titleLarge
+                )
+                if (consent && consentAtMs > 0L) {
+                    Text(
+                        "동의일시: " + formatTimestamp(consentAtMs),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Switch(
+                checked = consent,
+                onCheckedChange = { wantOn ->
+                    if (wantOn) showRationale = true   // explain BEFORE the OS prompt
+                    else onConsentChange(false)
+                }
+            )
+        }
+
+        if (consent) {
+            Spacer(Modifier.height(16.dp))
+            Text("위치 갱신 주기: ${intervalSec}초", style = MaterialTheme.typography.titleMedium)
+            Slider(
+                value = intervalSec.toFloat(),
+                onValueChange = { onIntervalChange(it.toInt()) },
+                valueRange = 30f..600f,
+                steps = 18
+            )
+            Text(
+                "짧게 설정하면 동선이 더 정확해지고, 길게 설정하면 배터리가 오래 갑니다.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+
+    if (showRationale) {
+        AlertDialog(
+            onDismissRequest = { showRationale = false },
+            title = { Text("위치 정보 수집 안내") },
+            text = {
+                Text(
+                    "안전 확인을 위해 어르신의 위치를 ${intervalSec}초마다 기록하고 보호자 화면에 " +
+                    "현재 위치와 이동 동선으로 표시합니다. 동의하시면 다음 화면에서 위치 권한을 " +
+                    "허용해 주세요. 언제든지 이 설정에서 동의를 취소할 수 있습니다."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showRationale = false
+                    foregroundLauncher.launch(arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ))
+                }) { Text("동의하고 권한 허용") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRationale = false }) { Text("취소") }
+            }
+        )
+    }
+
+    if (showDeniedNotice) {
+        AlertDialog(
+            onDismissRequest = { showDeniedNotice = false },
+            title = { Text("위치 권한 필요") },
+            text = { Text("위치 권한을 허용해 주셔야 위치 모니터링을 사용할 수 있습니다. " +
+                "안드로이드 시스템 설정에서 권한을 허용해 주세요.") },
+            confirmButton = {
+                TextButton(onClick = { showDeniedNotice = false }) { Text("확인") }
+            }
+        )
+    }
+}
+
+private fun formatTimestamp(ms: Long): String {
+    if (ms <= 0L) return ""
+    val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA)
+    return fmt.format(Date(ms))
 }
 
 @Composable

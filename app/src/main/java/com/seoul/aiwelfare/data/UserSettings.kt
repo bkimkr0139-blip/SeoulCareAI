@@ -24,7 +24,15 @@ class UserSettings @Inject constructor(
         val guardianPhone: String = "",
         val voiceVolume: Int = 8,           // 1..15 STREAM_VOICE_CALL scale; 8 ≈ 50%
         val speechRatePercent: Int = 100,   // 70..130 (% of normal speed) — UI only for now
-        val confirmHangUp: Boolean = true
+        val confirmHangUp: Boolean = true,
+        // Location-tracking consent. The persistent foreground LocationMonitorService is only
+        // started when this is true AND the OS-level FINE_LOCATION (and ideally BACKGROUND)
+        // permissions are granted. consentAtMs is the wall-clock instant the elder accepted
+        // the privacy notice — surfaced in the UI for audit and shipped along with each ping
+        // so the backend can prove consent was active at recording time.
+        val locationConsent: Boolean = false,
+        val locationConsentAtMs: Long = 0L,
+        val locationIntervalSec: Int = 60   // 30..600
     )
 
     private val prefs: SharedPreferences =
@@ -39,7 +47,10 @@ class UserSettings @Inject constructor(
         guardianPhone = prefs.getString(K_GUARDIAN_PHONE, "") ?: "",
         voiceVolume = prefs.getInt(K_VOLUME, 8),
         speechRatePercent = prefs.getInt(K_SPEECH_RATE, 100),
-        confirmHangUp = prefs.getBoolean(K_CONFIRM_HANGUP, true)
+        confirmHangUp = prefs.getBoolean(K_CONFIRM_HANGUP, true),
+        locationConsent = prefs.getBoolean(K_LOC_CONSENT, false),
+        locationConsentAtMs = prefs.getLong(K_LOC_CONSENT_AT, 0L),
+        locationIntervalSec = prefs.getInt(K_LOC_INTERVAL, 60)
     )
 
     fun setSubjectName(v: String) = update { putString(K_SUBJECT_NAME, v) }
@@ -48,6 +59,17 @@ class UserSettings @Inject constructor(
     fun setVoiceVolume(v: Int) = update { putInt(K_VOLUME, v.coerceIn(1, 15)) }
     fun setSpeechRate(percent: Int) = update { putInt(K_SPEECH_RATE, percent.coerceIn(70, 130)) }
     fun setConfirmHangUp(v: Boolean) = update { putBoolean(K_CONFIRM_HANGUP, v) }
+
+    /** Toggle the location-tracking consent. When granted, [Snapshot.locationConsentAtMs] is
+     *  stamped with the current wall-clock instant; revoking sets it back to 0 so the audit
+     *  trail makes clear that consent isn't currently active. */
+    fun setLocationConsent(granted: Boolean) = update {
+        putBoolean(K_LOC_CONSENT, granted)
+        putLong(K_LOC_CONSENT_AT, if (granted) System.currentTimeMillis() else 0L)
+    }
+    fun setLocationIntervalSec(seconds: Int) = update {
+        putInt(K_LOC_INTERVAL, seconds.coerceIn(30, 600))
+    }
 
     private inline fun update(block: SharedPreferences.Editor.() -> Unit) {
         prefs.edit { block() }
@@ -61,5 +83,8 @@ class UserSettings @Inject constructor(
         private const val K_VOLUME = "voice_volume"
         private const val K_SPEECH_RATE = "speech_rate_pct"
         private const val K_CONFIRM_HANGUP = "confirm_hangup"
+        private const val K_LOC_CONSENT = "loc_consent"
+        private const val K_LOC_CONSENT_AT = "loc_consent_at"
+        private const val K_LOC_INTERVAL = "loc_interval_sec"
     }
 }
